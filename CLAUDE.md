@@ -82,11 +82,15 @@ Every primitive earns its place. The defaults answer is *no*. What's wired up: S
 
 ## Deploy loop
 
-`scripts/deploy.sh` is the loop. It refuses on a dirty tree, runs the gates, builds with the live SHA baked in, deploys via wrangler, waits for edge propagation, then smoke-tests prod with a SHA assertion. Use it; don't run `wrangler deploy` by hand. The Python cross-check needs `uv` and downloads the JPL DE440 kernel into `.skyfield-cache/` on first run.
+The workflow `.github/workflows/ci.yml` is the loop. Open a PR; the `gates` job runs (tests, Python cross-check, snapshot invariants, typecheck, build). Merge to main; the `deploy` job builds with the live SHA baked in, deploys via wrangler, forces a fresh snapshot, waits for edge propagation, smokes prod with a SHA assertion, runs the closed-loop page-state checks, and uploads four-viewport screenshots as artifacts.
 
-**Done means verified live.** Not "local is green." Not "wrangler said deployed." Done is: curl the affected route from `henge.nyc`, prove the served SHA matches the commit just pushed.
+`scripts/deploy.sh` is the local break-glass: same sequence, runnable from a session when GitHub Actions is unavailable. The two paths must stay in lockstep — when one changes, change the other.
+
+**Done means verified live.** Not "local is green." Not "wrangler said deployed." Done is: the deploy workflow turned green, including the closed-loop page-state checks that curl prod and assert the served SHA matches the merge commit.
 
 Every page exposes the build SHA in the DOM (`data-build-sha` on the footer link). `/health` returns `{ sha, deployed_at, next_event_iso, … }`. If a change is hard to verify in prod, the change includes its own verification surface. Observability is part of the work.
+
+The Python cross-check needs `uv` and downloads the JPL DE440 kernel into `.skyfield-cache/` on first run (cached in CI).
 
 ## Visual review
 
