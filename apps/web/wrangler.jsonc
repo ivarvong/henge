@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "henge-nyc",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./workers/app.ts",
+  "observability": { "enabled": true },
+  "browser": { "binding": "BROWSER" },
+  "kv_namespaces": [
+    { "binding": "WEATHER", "id": "165ff8a3aaf54c6ea3c207ed0ceedd14" }
+  ],
+  // Hourly rebuild of the page snapshot (events, today, horizon panel,
+  // week sunsets) into KV under snapshot:v1. The request path reads
+  // that pre-computed JSON; it never runs the engine. Cron at HH:07.
+  "triggers": {
+    "crons": ["7 * * * *"]
+  }
+}

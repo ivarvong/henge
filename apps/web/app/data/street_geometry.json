@@ -1,0 +1,195 @@
+{
+  "schema_version": 2,
+  "source": "Manual eyes-on-imagery survey by Ivar Vong via Google Maps, May 2026",
+  "method": "4-corner building-face pins per canyon (NW/SW/NE/SE), dropped on the corners of the buildings that form the canyon at each end. Canyon centerline bearing = WGS84 geodesic from midpoint(NE, SE) \u2192 midpoint(NW, SW). Verified against Esri World Imagery via /survey route.",
+  "raw_pins_source": "apps/web/app/data/user_survey.json",
+  "aggregate": {
+    "mean_centerline_bearing_deg": 299.1146,
+    "sigma_centerline_bearing_deg": 0.0189,
+    "spread_centerline_bearing_deg": 0.0504,
+    "amnh_published_grid_bearing_deg": 299.1,
+    "max_abs_deviation_from_amnh_deg": 0.0374
+  },
+  "streets": [
+    {
+      "id": "w14-1av",
+      "label": "14th Street @ 1st Avenue",
+      "vantage_lat_lon": [
+        40.73129,
+        -73.98242
+      ],
+      "sightline_bearing_vantage_to_west_deg": 299.1187,
+      "vantage_to_west_end_m": 2471.5,
+      "canyon_row_width_m": 28.93,
+      "bearing_centerline_deg": 299.1187,
+      "bearing_north_building_line_deg": 299.1155,
+      "bearing_south_building_line_deg": 299.1218,
+      "n_s_building_spread_deg": 0.0062,
+      "canyon_width_east_m": 29.15,
+      "canyon_width_west_m": 28.71,
+      "canyon_length_m": 2210.41,
+      "corners_lat_lon": {
+        "NW": [
+          40.742209053363766,
+          -74.0079626188761
+        ],
+        "NE": [
+          40.73254923098688,
+          -73.98506526233925
+        ],
+        "SW": [
+          40.7419887214394,
+          -74.00814021678256
+        ],
+        "SE": [
+          40.7323063490933,
+          -73.98519534947526
+        ]
+      }
+    },
+    {
+      "id": "w23-1av",
+      "label": "23rd Street @ 1st Avenue",
+      "vantage_lat_lon": [
+        40.73683,
+        -73.97839
+      ],
+      "sightline_bearing_vantage_to_west_deg": 299.1305,
+      "vantage_to_west_end_m": 2744.1,
+      "canyon_row_width_m": 28.35,
+      "bearing_centerline_deg": 299.1305,
+      "bearing_north_building_line_deg": 299.1312,
+      "bearing_south_building_line_deg": 299.1298,
+      "n_s_building_spread_deg": 0.0014,
+      "canyon_width_east_m": 28.32,
+      "canyon_width_west_m": 28.38,
+      "canyon_length_m": 2714.44,
+      "corners_lat_lon": {
+        "NW": [
+          40.748943172419274,
+          -74.00676520314545
+        ],
+        "NE": [
+          40.73706231332188,
+          -73.97861694215301
+        ],
+        "SW": [
+          40.748722702236265,
+          -74.00693485286405
+        ],
+        "SE": [
+          40.736843328015304,
+          -73.97878860352836
+        ]
+      }
+    },
+    {
+      "id": "w34-park",
+      "label": "34th Street @ Park Avenue",
+      "vantage_lat_lon": [
+        40.7471886,
+        -73.9815652
+      ],
+      "sightline_bearing_vantage_to_west_deg": 299.087,
+      "vantage_to_west_end_m": 1987.3,
+      "canyon_row_width_m": 29.37,
+      "bearing_centerline_deg": 299.087,
+      "bearing_north_building_line_deg": 299.09,
+      "bearing_south_building_line_deg": 299.0841,
+      "n_s_building_spread_deg": 0.0059,
+      "canyon_width_east_m": 29.27,
+      "canyon_width_west_m": 29.47,
+      "canyon_length_m": 1987.3,
+      "corners_lat_lon": {
+        "NW": [
+          40.75599136887148,
+          -74.00209947443005
+        ],
+        "NE": [
+          40.74730285508099,
+          -73.98147906259584
+        ],
+        "SW": [
+          40.75575876091377,
+          -74.00226724168827
+        ],
+        "SE": [
+          40.747074251312185,
+          -73.98165139451957
+        ]
+      }
+    },
+    {
+      "id": "w42-5av",
+      "label": "42nd Street @ 5th Avenue",
+      "vantage_lat_lon": [
+        40.75343,
+        -73.98075
+      ],
+      "sightline_bearing_vantage_to_west_deg": 299.0995,
+      "vantage_to_west_end_m": 1942.4,
+      "canyon_row_width_m": 31.07,
+      "bearing_centerline_deg": 299.0995,
+      "bearing_north_building_line_deg": 299.1247,
+      "bearing_south_building_line_deg": 299.0745,
+      "n_s_building_spread_deg": 0.0502,
+      "canyon_width_east_m": 29.8,
+      "canyon_width_west_m": 32.33,
+      "canyon_length_m": 1912.71,
+      "corners_lat_lon": {
+        "NW": [
+          40.76202955342325,
+          -74.00077295592985
+        ],
+        "NE": [
+          40.75367207905472,
+          -73.98096481410056
+        ],
+        "SW": [
+          40.76181572928974,
+          -74.00103313020188
+        ],
+        "SE": [
+          40.75344552902435,
+          -73.98115390983433
+        ]
+      }
+    },
+    {
+      "id": "w57-park",
+      "label": "57th Street @ Park Avenue",
+      "vantage_lat_lon": [
+        40.76153,
+        -73.97055
+      ],
+      "sightline_bearing_vantage_to_west_deg": 299.1374,
+      "vantage_to_west_end_m": 2196.6,
+      "canyon_row_width_m": 28.63,
+      "bearing_centerline_deg": 299.1374,
+      "bearing_north_building_line_deg": 299.1041,
+      "bearing_south_building_line_deg": 299.1707,
+      "n_s_building_spread_deg": 0.0666,
+      "canyon_width_east_m": 30.33,
+      "canyon_width_west_m": 26.93,
+      "canyon_length_m": 2915.59,
+      "corners_lat_lon": {
+        "NW": [
+          40.771252633903046,
+          -73.99324906461969
+        ],
+        "NE": [
+          40.75850797527679,
+          -73.96300987060941
+        ],
+        "SW": [
+          40.771045441182416,
+          -73.99341469102482
+        ],
+        "SE": [
+          40.75826417231977,
+          -73.96317147370105
+        ]
+      }
+    }
+  ]
+}

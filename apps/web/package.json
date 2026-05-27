@@ -1,0 +1,40 @@
+{
+  "name": "@hengenyc/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "react-router build",
+    "cf-typegen": "wrangler types",
+    "deploy": "react-router build && wrangler deploy",
+    "dev": "react-router dev",
+    "postinstall": "wrangler types",
+    "preview": "react-router build && vite preview",
+    "typecheck": "wrangler types && react-router typegen && tsc -b"
+  },
+  "dependencies": {
+    "@cloudflare/puppeteer": "^1.1.0",
+    "@hengenyc/physics": "*",
+    "@hengenyc/ui": "*",
+    "d3-scale": "^4.0.2",
+    "d3-shape": "^3.2.0",
+    "isbot": "^5.1.36",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "react-router": "7.15.1",
+    "workers-og": "^0.0.27"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.29.1",
+    "@react-router/dev": "7.15.1",
+    "@tailwindcss/vite": "^4.2.2",
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.1.8",
+    "@types/node": "^22",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "tailwindcss": "^4.2.2",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.3",
+    "wrangler": "^4.75.0"
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "source": "NYC Open Data \u2014 Planimetric Building Footprints (5zhs-2jue)",
+  "source_url": "https://data.cityofnewyork.us/dataset/Building-Footprints/5zhs-2jue",
+  "methodology": "For each vantage, cast a zero-width sightline ray from the intersection at the per-street OSM bearing. Pre-filter buildings by 60m-wide corridor (coarse), then keep only those whose footprint polygon physically intersects the ray. For each hit, compute apparent altitude = atan2(roof_height - eye, distance_along_ray). V1 limitation: the ray is a 1-D centerline, so the result is sensitive to GPS imprecision in the vantage and small bearing errors. A production-grade pipeline would compute the per-degree horizon profile by sweeping a fan of rays across the sun's 0.5\u00b0 angular diameter.",
+  "observer_eye_m": 1.7,
+  "ray_length_m": 5000,
+  "corridor_half_width_m": 30,
+  "vantages": {
+    "w42-5av": {
+      "id": "w42-5av",
+      "label": "W 42nd Street @ 5th Avenue",
+      "horizon_alt_deg": 5.62,
+      "tallest_hit": {
+        "distance_m": 1342.0,
+        "height_m": 133.7,
+        "apparent_alt_deg": 5.62,
+        "name": "BIN 1083746"
+      },
+      "hit_count": 13,
+      "top_3": [
+        {
+          "distance_m": 1342.0,
+          "height_m": 133.7,
+          "apparent_alt_deg": 5.62,
+          "name": "BIN 1083746"
+        },
+        {
+          "distance_m": 1787.4,
+          "height_m": 156.5,
+          "apparent_alt_deg": 4.95,
+          "name": "BIN 1087539"
+        },
+        {
+          "distance_m": 1621.2,
+          "height_m": 130.7,
+          "apparent_alt_deg": 4.55,
+          "name": "BIN 1026911"
+        }
+      ]
+    },
+    "w57-park": {
+      "id": "w57-park",
+      "label": "W 57th Street @ Park Avenue",
+      "horizon_alt_deg": 8.734,
+      "tallest_hit": {
+        "distance_m": 1205.2,
+        "height_m": 186.8,
+        "apparent_alt_deg": 8.734,
+        "name": "BIN 1076205"
+      },
+      "hit_count": 38,
+      "top_3": [
+        {
+          "distance_m": 1205.2,
+          "height_m": 186.8,
+          "apparent_alt_deg": 8.734,
+          "name": "BIN 1076205"
+        },
+        {
+          "distance_m": 1117.0,
+          "height_m": 101.8,
+          "apparent_alt_deg": 5.121,
+          "name": "BIN 1024900"
+        },
+        {
+          "distance_m": 1055.8,
+          "height_m": 85.3,
+          "apparent_alt_deg": 4.529,
+          "name": "BIN 1024901"
+        }
+      ]
+    },
+    "w23-1av": {
+      "id": "w23-1av",
+      "label": "W 23rd Street @ 1st Avenue",
+      "horizon_alt_deg": 3.813,
+      "tallest_hit": {
+        "distance_m": 1227.7,
+        "height_m": 83.5,
+        "apparent_alt_deg": 3.813,
+        "name": "BIN 1091569"
+      },
+      "hit_count": 57,
+      "top_3": [
+        {
+          "distance_m": 1227.7,
+          "height_m": 83.5,
+          "apparent_alt_deg": 3.813,
+          "name": "BIN 1091569"
+        },
+        {
+          "distance_m": 1333.9,
+          "height_m": 84.8,
+          "apparent_alt_deg": 3.566,
+          "name": "BIN 1015575"
+        },
+        {
+          "distance_m": 1145.6,
+          "height_m": 65.7,
+          "apparent_alt_deg": 3.196,
+          "name": "BIN 1015583"
+        }
+      ]
+    },
+    "w14-1av": {
+      "id": "w14-1av",
+      "label": "W 14th Street @ 1st Avenue",
+      "horizon_alt_deg": 0.358,
+      "tallest_hit": {
+        "distance_m": 2820.2,
+        "height_m": 19.3,
+        "apparent_alt_deg": 0.358,
+        "name": "BIN 1012253"
+      },
+      "hit_count": 1,
+      "top_3": [
+        {
+          "distance_m": 2820.2,
+          "height_m": 19.3,
+          "apparent_alt_deg": 0.358,
+          "name": "BIN 1012253"
+        }
+      ]
+    }
+  }
+}

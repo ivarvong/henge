@@ -1,0 +1,29 @@
+@import "tailwindcss" source(".");
+
+/* The component library lives in a separate workspace; tell Tailwind to
+   scan its source so utility classes used there survive the build. */
+@source "../../../packages/ui/src/**/*.{ts,tsx}";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Editorial serif for the hero hed — paired with the same family
+     used in the OG card so the site and the share preview read as
+     one piece. */
+  --font-serif: "Crimson Pro", Georgia, "Times New Roman", serif;
+}
+
+html {
+  color-scheme: dark;
+  /* Explicit hex (matches stone-950) so iOS Safari paints the rubber-
+     band overscroll region in the page bg instead of system white.
+     Must stay in sync with the <meta name="theme-color"> in root.tsx
+     and with Tailwind's stone-950. */
+  background-color: #0c0a09;
+}
+
+html,
+body {
+  @apply bg-stone-950 text-stone-200;
+}

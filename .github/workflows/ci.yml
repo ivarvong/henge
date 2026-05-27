@@ -1,0 +1,65 @@
+# PR-time gates. The deploy itself is still operated by Claude from a
+# session (per CLAUDE.md doctrine), but every PR runs the same
+# pre-deploy gates that scripts/deploy.sh would run locally — so
+# bus-factor doesn't depend on one person remembering to push the
+# right buttons.
+#
+# Gates that run here (the deterministic pre-deploy gates from
+# scripts/deploy.sh):
+#   1. Physics + UI tests (AMNH cross-check, sanity, horizon geometry)
+#   2. Python ↔ TS cross-check against Skyfield + JPL DE440
+#   3. Snapshot invariants (cross-field assertions)
+#   4. Typecheck across all workspaces
+#
+# NOT here (still local-only):
+#   - wrangler deploy
+#   - smoke against prod
+#   - closed-loop page-state checks against prod
+#
+# These three are by design: prod deploys are operated from sessions,
+# not from CI. CI's job is to prevent broken code from being merged.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: install uv
+        uses: astral-sh/setup-uv@v3
+
+      - name: npm install
+        run: npm ci
+
+      - name: gate 1 — physics + ui tests (AMNH gate, sanity, horizon geometry)
+        run: npm test -w @hengenyc/physics -w @hengenyc/ui
+
+      - name: gate 2 — python cross-check vs Skyfield + DE440
+        run: npm run check:python
+
+      - name: gate 3 — snapshot invariants
+        run: npx tsx scripts/check_snapshot_invariants.ts
+
+      - name: gate 4 — typecheck
+        run: npm run typecheck
