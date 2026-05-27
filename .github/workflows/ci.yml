@@ -1,25 +1,36 @@
-# PR-time gates. The deploy itself is still operated by Claude from a
-# session (per CLAUDE.md doctrine), but every PR runs the same
-# pre-deploy gates that scripts/deploy.sh would run locally — so
-# bus-factor doesn't depend on one person remembering to push the
-# right buttons.
+# henge.nyc — CI/CD
 #
-# Gates that run here (the deterministic pre-deploy gates from
-# scripts/deploy.sh):
-#   1. Physics + UI tests (AMNH cross-check, sanity, horizon geometry)
-#   2. Python ↔ TS cross-check against Skyfield + JPL DE440
-#   3. Snapshot invariants (cross-field assertions)
-#   4. Typecheck across all workspaces
+# Two jobs:
 #
-# NOT here (still local-only):
-#   - wrangler deploy
-#   - smoke against prod
-#   - closed-loop page-state checks against prod
+# 1. gates — runs on every PR + every push to main. The same gates
+#    scripts/deploy.sh runs locally before deploying:
+#      a. physics + ui tests (AMNH cross-check, sanity, geometry invariants)
+#      b. Python ↔ TS engine cross-check vs Skyfield + JPL DE440
+#      c. snapshot cross-field invariants
+#      d. typecheck across workspaces
+#      e. build (catches type-erased build-time errors that typecheck misses)
 #
-# These three are by design: prod deploys are operated from sessions,
-# not from CI. CI's job is to prevent broken code from being merged.
+# 2. deploy — runs only on push to main (i.e., after a PR merges) and
+#    only if gates passed. Builds with the live SHA baked in, deploys
+#    via wrangler, forces a fresh snapshot, waits for edge propagation,
+#    smokes prod with a SHA assertion, runs closed-loop page-state
+#    checks against prod, and uploads four-viewport screenshots
+#    (mobile/tablet/desktop/wide) as workflow artifacts for visual
+#    review.
+#
+# Required repository secrets:
+#   CLOUDFLARE_API_TOKEN  — token scoped to: Edit Workers + Edit Worker
+#                            KV on the henge-nyc Worker only
+#   CLOUDFLARE_ACCOUNT_ID — the Cloudflare account containing this Worker
+#   ADMIN_KEY             — the /screenshot auth key; matches the
+#                            `wrangler secret put ADMIN_KEY` value on
+#                            the deployed Worker
+#
+# Branch protection on main should require this workflow to pass and
+# enforce PRs (no direct pushes), so the deploy job only ever fires on
+# a reviewed, merged change.
 
-name: ci
+name: ci-cd
 
 on:
   push:
@@ -27,11 +38,28 @@ on:
   pull_request:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # PRs: cancel an older workflow when a newer commit lands on the
+  # same branch (saves CI minutes; stale runs aren't interesting).
+  # main: never cancel — a half-cancelled deploy is worse than two
+  # serialized deploys (the deploy job has its own queue group below).
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  # Default for all jobs: read-only access to the repo. The deploy
+  # job authenticates to Cloudflare via secret-injected env vars, not
+  # via the workflow token, so no broader GITHUB_TOKEN scope is
+  # needed. upload-artifact@v4 works under read-only contents.
+  contents: read
 
 jobs:
+  # ---------- pre-deploy gates ----------
+  #
+  # Every gate scripts/deploy.sh runs locally, plus a real build.
+  # Build catches bugs that typecheck doesn't (Vite-time imports,
+  # missing assets, react-router route validation).
   gates:
+    name: gates
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -46,16 +74,24 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: install uv
+      - name: install uv (Skyfield runner)
         uses: astral-sh/setup-uv@v3
+
+      - name: cache JPL DE440 kernel
+        # Skyfield downloads ~32 MB on first cross-check; cache it so
+        # subsequent runs don't re-fetch from JPL.
+        uses: actions/cache@v4
+        with:
+          path: .skyfield-cache
+          key: skyfield-de440-v1
 
       - name: npm install
         run: npm ci
 
-      - name: gate 1 — physics + ui tests (AMNH gate, sanity, horizon geometry)
+      - name: gate 1 — physics + ui tests
         run: npm test -w @hengenyc/physics -w @hengenyc/ui
 
-      - name: gate 2 — python cross-check vs Skyfield + DE440
+      - name: gate 2 — Python ↔ TS engine cross-check
         run: npm run check:python
 
       - name: gate 3 — snapshot invariants
@@ -63,3 +99,119 @@ jobs:
 
       - name: gate 4 — typecheck
         run: npm run typecheck
+
+      - name: gate 5 — build (catches runtime-only failures)
+        run: npm run build
+
+  # ---------- prod deploy ----------
+  #
+  # Fires only on push to main, after gates pass. Branch protection
+  # enforces that "push to main" means "PR merged after review."
+  deploy:
+    name: deploy + verify prod
+    needs: gates
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Concurrency at the deploy level too: never run two deploys in
+    # parallel, but DO cancel an in-flight deploy if a newer commit
+    # lands on main (the newer SHA is what we want live).
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://henge.nyc
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: npm install
+        run: npm ci
+
+      - name: capture build identity
+        id: identity
+        # SHA goes into the DOM (data-build-sha on the footer link) and
+        # into /health JSON. The closed-loop checks assert the served
+        # SHA matches this exact value.
+        run: |
+          echo "sha=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "short=${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
+          echo "deploy_at=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
+
+      - name: build + wrangler deploy
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_BUILD_SHA: ${{ steps.identity.outputs.sha }}
+          VITE_DEPLOY_AT: ${{ steps.identity.outputs.deploy_at }}
+        run: npm run deploy
+
+      - name: force snapshot rebuild + wait for edge propagation
+        # Snapshot-shape changes only take effect once the snapshot is
+        # rebuilt (cron-written, hourly), so delete the cached copy —
+        # the next request cold-builds it with the just-deployed code.
+        # Then poll until the new SHA is serving a fresh (source=kv)
+        # snapshot. Replaces a fixed sleep that could race propagation.
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SHA: ${{ steps.identity.outputs.sha }}
+          SHORT: ${{ steps.identity.outputs.short }}
+        # The KV namespace id is the same one in apps/web/wrangler.jsonc;
+        # not a secret (binding metadata).
+        run: |
+          WEATHER_KV_ID="165ff8a3aaf54c6ea3c207ed0ceedd14"
+          npx wrangler kv key delete "snapshot:v1" --namespace-id="$WEATHER_KV_ID" --remote >/dev/null 2>&1 || true
+          deadline=$(( SECONDS + 120 ))
+          while (( SECONDS < deadline )); do
+            curl -fsS -o /dev/null --max-time 15 "https://henge.nyc/" 2>/dev/null || true
+            health="$(curl -sS --max-time 15 "https://henge.nyc/health" 2>/dev/null || true)"
+            if grep -q "$SHA" <<<"$health" && grep -q '"source":"kv"' <<<"$health"; then
+              echo "✓ edge serving $SHORT with a fresh snapshot"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "✗ edge did not serve $SHORT with a fresh snapshot within 120s" >&2
+          echo "last /health response:" >&2
+          curl -sS --max-time 15 "https://henge.nyc/health" >&2 || true
+          exit 1
+
+      - name: smoke prod (SHA assertion)
+        env:
+          SHA: ${{ steps.identity.outputs.sha }}
+        run: scripts/smoke.sh https://henge.nyc "$SHA"
+
+      - name: closed-loop page-state checks against prod
+        env:
+          BASE_URL: https://henge.nyc
+        run: npx tsx scripts/check_page_state.ts
+
+      - name: capture screenshots (mobile/tablet/desktop/wide)
+        # Visual record per deploy. Doesn't gate the deploy — looking
+        # at PNGs is a human/agent judgment — but a permanent artifact
+        # makes regressions easy to spot across deploys.
+        env:
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+        # Don't fail the workflow if a single screenshot fails to
+        # render; the deploy already verified prod via the gates above.
+        continue-on-error: true
+        run: scripts/review.sh / all
+
+      - name: upload screenshot artifacts
+        # Even if review.sh partially failed, upload whatever it
+        # produced so a reviewer can see what was captured.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-${{ steps.identity.outputs.short }}
+          path: /tmp/henge-review/*.png
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,18 +1,26 @@
 #!/usr/bin/env bash
-# deploy.sh — the loop. Operated by Claude from a session. Not by CI.
+# deploy.sh — local break-glass deploy path.
 #
-# Sequence:
+# The normal loop is `.github/workflows/ci.yml`: open a PR, gates run,
+# merge to main, the deploy job builds + deploys + verifies prod. Use
+# this script only when GitHub Actions is unavailable and you need to
+# get a fix to henge.nyc directly from a session.
+#
+# Sequence (kept in lockstep with the workflow's deploy job — when one
+# changes, the other should too):
 #   1. Refuse if working tree is dirty (prod must correspond to a real
 #      commit so the SHA assertion is meaningful)
-#   2. Physics tests (the AMNH gate)
-#   3. Python cross-check (TS engine vs Skyfield + JPL DE440, sub-arcsec)
-#   4. Typecheck across workspaces
-#   5. Build + wrangler deploy with VITE_BUILD_SHA / VITE_DEPLOY_AT
-#   6. Wait for edge propagation
-#   7. Smoke https://henge.nyc with SHA assertion
+#   2. Physics + ui tests (AMNH gate, sanity, geometry invariants)
+#   3. Python cross-check (TS engine vs Skyfield + JPL DE440)
+#   4. Snapshot cross-field invariants
+#   5. Typecheck across workspaces
+#   6. Build + wrangler deploy with VITE_BUILD_SHA / VITE_DEPLOY_AT
+#   7. Force snapshot rebuild + wait for edge propagation
+#   8. Smoke https://henge.nyc with SHA assertion
+#   9. Closed-loop page-state checks against prod
 #
-# Exits non-zero on any failure. Use this script; don't run wrangler
-# deploy by hand or you'll skip the gate steps and the SHA assertion.
+# Exits non-zero on any failure. Don't run wrangler deploy by hand —
+# you'll skip the gates and the SHA assertion.
 
 set -euo pipefail
 
